@@ -1,0 +1,639 @@
+<?php
+session_start();
+require_once 'includes/config.php';
+require_once 'includes/auth.php';
+
+if (!isLoggedIn() || $_SESSION['role'] !== 'admin') {
+    header('Location: index.php');
+    exit();
+}
+
+$stats = getDashboardStats();
+
+// Fetch application statistics for chart (last 12 months)
+try {
+    $stmt = $pdo->query("
+        SELECT 
+            DATE_FORMAT(created_at, '%Y-%m') as month,
+            DATE_FORMAT(created_at, '%b') as month_name,
+            SUM(CASE WHEN application_status = 'approved' THEN 1 ELSE 0 END) as approved,
+            SUM(CASE WHEN application_status = 'rejected' THEN 1 ELSE 0 END) as rejected
+        FROM nutritionist_applications
+        WHERE created_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m'), DATE_FORMAT(created_at, '%b')
+        ORDER BY month ASC
+    ");
+    $applicationData = $stmt->fetchAll();
+    
+    // Create arrays for all 12 months (fill missing months with 0)
+    $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    $currentMonth = (int)date('n'); // Current month number (1-12)
+    $chartLabels = [];
+    $approvedData = [];
+    $rejectedData = [];
+    
+    // Build array of last 12 months
+    for ($i = 11; $i >= 0; $i--) {
+        $monthIndex = ($currentMonth - $i - 1 + 12) % 12;
+        $chartLabels[] = $months[$monthIndex];
+        $approvedData[] = 0; // Initialize with 0
+        $rejectedData[] = 0; // Initialize with 0
+    }
+    
+    // Fill in actual data
+    foreach ($applicationData as $row) {
+        $monthName = $row['month_name'];
+        $key = array_search($monthName, $chartLabels);
+        if ($key !== false) {
+            $approvedData[$key] = (int)$row['approved'];
+            $rejectedData[$key] = (int)$row['rejected'];
+        }
+    }
+    
+} catch (PDOException $e) {
+    // Fallback to demo data if query fails
+    $chartLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    $approvedData = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    $rejectedData = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Glucowise Admin</title>
+    <link rel="stylesheet" href="<?= url('assets/css/admin.css') ?>">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/chart.js/4.4.0/chart.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* FULL WIDTH LAYOUT - FILLS ENTIRE PAGE */
+        .dashboard-content {
+            padding: 32px 40px;
+            background-color: #F8F9FB;
+            max-width: none; /* NO WIDTH RESTRICTION */
+            margin: 0;
+        }
+
+        /* CONSISTENT HEADER: TITLE LEFT, SUBTITLE RIGHT (like Nutritionists page) */
+        .page-header {
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .page-header-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #111827;
+            margin: 0;
+        }
+
+        .page-header-subtitle {
+            font-size: 13px;
+            color: #6B7280;
+            font-weight: 400;
+            margin: 0;
+        }
+
+        /* 3-COLUMN HORIZONTAL STATS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 0;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            border: 1px solid #E5E7EB;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-card-inner {
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat-card.approved {
+            border-top: 3px solid #22C55E;
+        }
+
+        .stat-card.approved .stat-icon {
+            background: linear-gradient(135deg, #DCFCE7, #BBF7D0);
+            color: #166534;
+        }
+
+        .stat-card.rejected {
+            border-top: 3px solid #EF4444;
+        }
+
+        .stat-card.rejected .stat-icon {
+            background: linear-gradient(135deg, #FEE2E2, #FECACA);
+            color: #991B1B;
+        }
+
+        .stat-card.patients {
+            border-top: 3px solid #3B82F6;
+        }
+
+        .stat-card.patients .stat-icon {
+            background: linear-gradient(135deg, #DBEAFE, #BFDBFE);
+            color: #1E40AF;
+        }
+
+        .stat-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .stat-content {
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #6B7280;
+            font-weight: 500;
+            line-height: 1.3;
+        }
+
+        /* TWO-COLUMN LAYOUT */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            border: 1px solid #E5E7EB;
+            overflow: hidden;
+            transition: box-shadow 0.2s ease;
+        }
+
+        .chart-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .chart-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #F3F4F6;
+        }
+
+        .chart-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+            margin: 0;
+        }
+
+        .chart-content {
+            padding: 24px;
+            min-height: 300px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #F9FAFB, #FFFFFF);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .summary-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .summary-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #F3F4F6;
+            font-size: 13px;
+            color: #4B5563;
+        }
+
+        .summary-list li:last-child {
+            border-bottom: none;
+        }
+
+        .summary-list li .label {
+            font-weight: 500;
+        }
+
+        .summary-list li .value {
+            font-weight: 700;
+            color: #111827;
+            font-size: 15px;
+        }
+
+        .summary-note {
+            margin-top: 16px;
+            padding: 14px;
+            background: linear-gradient(135deg, #EBF4FF, #DBEAFE);
+            border-radius: 8px;
+            border-left: 3px solid #3B82F6;
+        }
+
+        .summary-note p {
+            margin: 0;
+            font-size: 12px;
+            color: #1E40AF;
+            line-height: 1.5;
+        }
+
+        .full-width-section {
+            margin-bottom: 32px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #E5E7EB;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title i {
+            color: #6366F1;
+            font-size: 18px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-content {
+                padding: 20px 16px;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="unified-header">
+            <div class="unified-header-left">
+                <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="unified-header-logo">
+                    <img src="<?= url('assets/images/glucowise_logo.png') ?>" alt="GlucoWise" class="unified-header-logo-img">
+                    <span class="unified-header-logo-text">Glucowise Admin</span>
+                </div>
+            </div>
+                        <div class="unified-header-right">
+                <div class="user-menu">
+                    <img src="<?= url('assets/images/admin_role.png') ?>" alt="Admin" class="header-avatar" onclick="toggleUserMenu()">
+                    <div class="user-dropdown" id="userDropdown">
+                        <a href="<?= url('settings.php') ?>" class="dropdown-item">
+                            <i class="fas fa-cog"></i>
+                            Settings
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="<?= url('logout.php') ?>" class="dropdown-item logout-item">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="sidebar">
+            <nav class="sidebar-nav">
+                <a href="<?= url('dashboard.php') ?>" class="nav-item">
+                    <i class="fas fa-th-large"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="<?= url('patients.php') ?>" class="nav-item">
+                    <i class="fas fa-user"></i>
+                    <span>Patients</span>
+                </a>
+                <a href="<?= url('nutritionists.php') ?>" class="nav-item">
+                    <i class="fas fa-user-md"></i>
+                    <span>Nutritionists</span>
+                </a>
+                <a href="<?= url('reports.php') ?>" class="nav-item active">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="<?= url('applications.php') ?>" class="nav-item">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span>Pending Applications</span>
+                </a>
+                <a href="<?= url('settings.php') ?>" class="nav-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <img src="<?= url('assets/images/admin_role.png') ?>" alt="Admin" class="profile-img">
+                    <div class="profile-info">
+                        <div class="profile-name">Admin</div>
+                        <div class="profile-email"><?php echo htmlspecialchars($_SESSION['email'] ?? 'user@example.com'); ?></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <div class="main-content">
+            <div class="dashboard-content">
+                <!-- HEADER: Title Left, Subtitle Right (same line like Nutritionists page) -->
+                <div class="page-header">
+    <div>
+        <h1 class="page-header-title">Analytics & Reports</h1>
+        <p class="page-header-subtitle">
+            Comprehensive overview of system metrics and user statistics.
+        </p>
+    </div>
+</div>
+
+
+                <!-- 3 HORIZONTAL STAT CARDS -->
+                <div class="stats-grid">
+                    <div class="stat-card approved">
+                        <div class="stat-card-inner">
+                            <div class="stat-icon">
+                                <i class="fas fa-user-check"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value">
+                                    <?php echo number_format($stats['nutritionists_approved'] ?? $stats['nutritionists'] ?? 0); ?>
+                                </div>
+                                <div class="stat-label">Approved Nutritionists</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card rejected">
+                        <div class="stat-card-inner">
+                            <div class="stat-icon">
+                                <i class="fas fa-user-times"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value">
+                                    <?php echo number_format($stats['nutritionists_rejected'] ?? 0); ?>
+                                </div>
+                                <div class="stat-label">Rejected Applications</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card patients">
+                        <div class="stat-card-inner">
+                            <div class="stat-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-value">
+                                    <?php echo number_format($stats['patients'] ?? 0); ?>
+                                </div>
+                                <div class="stat-label">Registered Patients</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TWO-COLUMN LAYOUT: Chart + Summary -->
+                <div class="dashboard-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>User Distribution by Role</h3>
+                        </div>
+                        <div class="chart-content">
+                            <canvas id="roleChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>System Overview</h3>
+                        </div>
+                        <div class="chart-content">
+                            <div class="summary-card">
+                                <ul class="summary-list">
+                                    <li>
+                                        <span class="label">Total Users</span>
+                                        <span class="value"><?php echo number_format($stats['total_users'] ?? 0); ?></span>
+                                    </li>
+                                    <li>
+                                        <span class="label">Active Patients</span>
+                                        <span class="value"><?php echo number_format($stats['patients'] ?? 0); ?></span>
+                                    </li>
+                                    <li>
+                                        <span class="label">Approved Nutritionists</span>
+                                        <span class="value"><?php echo number_format($stats['nutritionists_approved'] ?? $stats['nutritionists'] ?? 0); ?></span>
+                                    </li>
+                                    <li>
+                                        <span class="label">Rejected Applications</span>
+                                        <span class="value"><?php echo number_format($stats['nutritionists_rejected'] ?? 0); ?></span>
+                                    </li>
+                                </ul>
+                                <div class="summary-note">
+                                    <p><strong>ðŸ’¡ Tip:</strong> Use this page as a starting point to extend more detailed reporting by date range, user engagement, or health outcomes.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FULL WIDTH TRENDS CHART -->
+                <div class="full-width-section">
+                    <h2 class="section-title">
+                        <i class="fas fa-chart-line"></i>
+                        Application Trends
+                    </h2>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Monthly Application Statistics</h3>
+                        </div>
+                        <div class="chart-content" style="min-height: 320px;">
+                            <canvas id="trendsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const ADMIN_ID = <?php echo (int)($_SESSION['user_id'] ?? 0); ?>;
+    </script>
+    <script src="<?= url('assets/js/admin.js') ?>"></script>
+    <script src="<?= url('assets/js/session-timeout.js') ?>"></script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+
+        const roleCtx = document.getElementById('roleChart');
+        if (roleCtx) {
+            new Chart(roleCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Patients', 'Approved Nutritionists', 'Other'],
+                    datasets: [{
+                        data: [
+                            <?php echo (int)($stats['patients'] ?? 0); ?>,
+                            <?php echo (int)($stats['nutritionists_approved'] ?? $stats['nutritionists'] ?? 0); ?>,
+                            <?php echo max(0, (int)($stats['total_users'] ?? 0) - (int)($stats['patients'] ?? 0) - (int)($stats['nutritionists_approved'] ?? $stats['nutritionists'] ?? 0)); ?>
+                        ],
+                        backgroundColor: ['#3B82F6', '#22C55E', '#E5E7EB'],
+                        borderWidth: 0,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, font: { size: 12 }, padding: 12 }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        const trendsCtx = document.getElementById('trendsChart');
+        if (trendsCtx) {
+            const gradient1 = trendsCtx.getContext('2d').createLinearGradient(0, 0, 0, 280);
+            gradient1.addColorStop(0, 'rgba(34, 197, 94, 0.15)');
+            gradient1.addColorStop(1, 'rgba(34, 197, 94, 0.0)');
+
+            const gradient2 = trendsCtx.getContext('2d').createLinearGradient(0, 0, 0, 280);
+            gradient2.addColorStop(0, 'rgba(239, 68, 68, 0.15)');
+            gradient2.addColorStop(1, 'rgba(239, 68, 68, 0.0)');
+
+            new Chart(trendsCtx, {
+                type: 'line',
+                data: {
+                    labels: <?php echo json_encode($chartLabels); ?>,
+                    datasets: [
+                        {
+                            label: 'Approved',
+                            data: <?php echo json_encode($approvedData); ?>,
+                            borderColor: '#22C55E',
+                            backgroundColor: gradient1,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#22C55E',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: 'Rejected',
+                            data: <?php echo json_encode($rejectedData); ?>,
+                            borderColor: '#EF4444',
+                            backgroundColor: gradient2,
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#EF4444',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 12, weight: '600' },
+                                padding: 12,
+                                usePointStyle: true
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#9CA3AF', font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { color: '#F3F4F6' },
+                            ticks: { color: '#9CA3AF', font: { size: 11 } },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
