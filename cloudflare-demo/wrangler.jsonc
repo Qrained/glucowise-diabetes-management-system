@@ -1,0 +1,12 @@
+{
+  "name": "glucowise-demo",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-07-13",
+  "workers_dev": true,
+  "assets": { "directory": "./public" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "glucowise-demo-db",
+    "database_id": "0a48a1c8-be15-4522-b0c9-ac81ca400482"
+  }]
+}
