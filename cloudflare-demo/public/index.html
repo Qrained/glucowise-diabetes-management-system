@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GlucoWise | Admin demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8fd;color:#142544;font:15px/1.55 system-ui,sans-serif}
+header,section,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:18px 4%;background:white;border-bottom:1px solid #dce6f5;font-size:20px}
+header span{margin-left:auto;font-size:13px;color:#426080}
+svg{width:36px}main{max-width:1380px;margin:auto;display:grid;grid-template-columns:195px 1fr;padding:36px 4%;gap:4%}
+nav{align-self:start;gap:6px}button,input,select{font:inherit;color:inherit;border:1px solid #dae3f1;background:white;border-radius:9px;padding:9px 14px;max-width:100%}
+button{cursor:pointer;font-weight:600}nav button{width:100%;text-align:left;background:none;border:0;color:#566882}
+button:hover,button[aria-current=true]{background:#e1edff;color:#164eca}
+article{min-width:0}h1,h2,p{margin:0 0 12px}h1{font-size:28px}h2{font-size:17px}p,small{color:#536783}
+section{align-items:stretch;margin:18px 0}section>div,.box{background:white;border:1px solid #e2e9f4;border-radius:15px;padding:22px;flex:1;min-width:0}
+strong{display:block;font-size:32px;color:#2255cc}section>div:nth-child(2) strong{color:#04796a}
+.row{justify-content:space-between}.box{overflow:auto;margin-top:16px}table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{padding:13px 10px;border-bottom:1px solid #edf1f7}th{color:#536783;font-size:13px}
+em{font:600 13px system-ui;border-radius:20px;padding:5px 10px;background:#fff1cd;color:#845000}.Approved{background:#dff7ed;color:#006653}.Rejected{background:#ffeaec;color:#9e2639}
+.bar{height:10px;background:#edf2fa;border-radius:10px;margin:5px 0 14px}.bar i{display:block;background:#4675ea;height:100%;border-radius:10px}
+.primary{background:#2255cc;color:white}label{font-size:13px}input,select{display:block}#tools{justify-content:start;align-items:end}
+@media(max-width:840px){main{display:block;padding:16px}nav{margin-bottom:22px}nav button{width:auto;padding:6px 9px}section>div{padding:14px;min-width:125px}header span{margin:0}.box{padding:12px}}
+@media print{nav,button,#tools{display:none}main{display:block}.box{overflow:visible}body{font-size:11px}}
+</style>
+<header><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#2255cc" d="M20 36Q-6 18 6 7Q13 1 20 10Q27 1 34 7Q46 18 20 36"/><path stroke="white" stroke-width="3" fill="none" d="M3 20H13L17 13L22 26L26 20H37"/></svg><b>GlucoWise</b> Admin <span>Portfolio demo · Fictional records</span></header>
+<main><nav aria-label="Admin"></nav><article><h1>Dashboard</h1><p id="notice" role="status">Loading demo records…</p><div id="view"></div></article></main>
+<script>
+const $=s=>document.querySelector(s)
+const pages=['Dashboard','Patients','Nutritionists','Applications','Reports']
+const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let data=[],page=0,rows=[],headers=[],decisions={}
+function openPage(i){
+ page=i
+ $('h1').textContent=pages[i]
+ $('nav').innerHTML=pages.map((s,j)=>'<button aria-current="'+(i===j)+'" onclick="openPage('+j+')">'+s+'</button>').join('')
+ const all=data.map(x=>({...x,status:decisions[x.id]||x.status}))
+ const patients=all.filter(x=>x.role==='patient'), apps=all.filter(x=>x.role==='nutritionist')
+ const approved=apps.filter(x=>x.status==='Approved'), active=patients.concat(approved)
+ const pending=apps.filter(x=>x.status==='Pending').length
+ $('#notice').textContent='Review decisions are simulated in this tab. Refresh to reset. No emails are sent.'
+ let html=''
+ if(i===0||i===4){
+ const counts={}
+ for(const x of active) counts[x.registered.slice(0,7)]=(counts[x.registered.slice(0,7)]||0)+1
+ html='<section>'+[active.length,patients.length,approved.length].map((n,j)=>'<div><strong>'+n+'</strong>'+['Active users','Patients','Nutritionists'][j]+'</div>').join('')+'</section>'+
+ '<section><div><h2>Registrations by month</h2>'+Object.keys(counts).sort().map(m=>'<div class="row">'+safe(m)+'<b>'+counts[m]+'</b></div><div class="bar"><i style="width:'+100*counts[m]/active.length+'%"></i></div>').join('')+'</div>'+
+ '<div><h2>Nutritionist applications</h2><strong>'+pending+'</strong><p>Awaiting review</p><button class="primary" onclick="openPage(3)">Review applications →</button></div></section>'
+ }
+ html+='<div class="row"><h2>'+['Recent applications','Patient directory','Approved nutritionists','Review queue','Active user report'][i]+'</h2><div><button onclick="csv()">Export CSV</button> <button onclick="print()">Print</button></div></div>'
+ html+='<div class="row" id="tools"><label>Search<input id="search" type="search" placeholder="Search by name"></label><label>Gender<select id="gender"><option value="">All</option><option>Female</option><option>Male</option></select></label><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label></div><div class="box" id="list"></div>'
+ $('#view').innerHTML=html
+ function filter(){
+ const list=[apps,patients,approved,apps,active][i].filter(x=>x.name.toLowerCase().includes($('#search').value.toLowerCase())&&(!$('#gender').value||x.gender===$('#gender').value)&&x.registered>=$('#from').value&&x.registered<=($('#to').value||'9999'))
+ headers=['Name','Registered','Gender',i===4||i===1?'Role':'Qualification','Status']
+ rows=list.map(x=>[x.name,x.registered,x.gender,i===4||i===1?x.role:x.qualification||'—',x.status||'Active'])
+ $('#list').innerHTML=rows.length?'<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+(i===3?'<th>Decision</th>':'')+'</tr></thead><tbody>'+rows.map((r,k)=>'<tr>'+r.map((v,j)=>'<td>'+(j===4?'<em class="'+(v==='Approved'||v==='Rejected'?v:'')+'">'+safe(v)+'</em>':safe(v))+'</td>').join('')+(i===3?'<td>'+(r[4]==='Pending'?'<button onclick="decide('+Number(list[k].id)+',true)">Approve</button> <button onclick="decide('+Number(list[k].id)+',false)">Reject</button>':'Reviewed')+'</td>':'')+'</tr>').join('')+'</tbody></table>':'No matching records.'
+ }
+ $('#tools').oninput=filter
+ filter()
+}
+function decide(id,yes){decisions[id]=yes?'Approved':'Rejected';openPage(3)}
+function csv(){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}))
+ a.download='GlucoWise-'+pages[page]+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+fetch('/api/overview').then(r=>r.json()).then(d=>{if(!Array.isArray(d)||!d.length)throw Error();data=d;openPage(0)}).catch(()=>$('#notice').textContent='Demo records unavailable. Check the D1 migration and reload.')
+</script></html>
