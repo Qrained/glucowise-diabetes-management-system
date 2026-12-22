@@ -1,0 +1,428 @@
+/*
+ * APPLICATION DETAILS PAGE - LAYOUT CONSISTENCY & VISUAL IMPROVEMENTS
+ * This file contains CSS improvements to ensure consistent layout across all application detail pages
+ * and enhance the overall visual appearance.
+ */
+
+/* ============================================================
+   1. FIX LAYOUT INCONSISTENCIES
+   ============================================================ */
+
+/* Ensure consistent grid behavior */
+.details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start; /* Prevent stretching that causes layout shifts */
+}
+
+/* Fix card heights to prevent irregular layouts */
+.details-card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border: 1px solid #E5E7EB;
+    min-height: 200px; /* Ensure minimum height for consistency */
+    height: fit-content; /* Allow cards to grow naturally */
+}
+
+/* Ensure consistent field spacing */
+.details-field {
+    margin-bottom: 20px; /* Increased from 16px for better spacing */
+}
+
+.details-field:last-child {
+    margin-bottom: 0;
+}
+
+/* Fix field row alignment */
+.details-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 0; /* Remove extra margin */
+}
+
+/* Ensure labels are consistent */
+.details-field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6B7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px; /* Increased from 6px */
+    display: block;
+    line-height: 1.4;
+}
+
+/* Ensure values have consistent styling */
+.details-field-value {
+    font-size: 14px;
+    color: #111827;
+    line-height: 1.6;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+/* ============================================================
+   2. IMPROVE HEADER SECTION
+   ============================================================ */
+
+/* Consistent header spacing */
+.details-header {
+    background: white;
+    border-radius: 12px;
+    padding: 28px 32px; /* Increased padding */
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border: 1px solid #E5E7EB;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px; /* Add gap for better spacing */
+}
+
+/* Improve title styling */
+.details-header-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 10px; /* Increased from 8px */
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    line-height: 1.2;
+}
+
+/* Better status badge positioning and sizing */
+.details-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px; /* Increased padding */
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+/* Application ID styling */
+.details-app-id {
+    font-size: 14px;
+    color: #6B7280;
+    margin-top: 6px; /* Increased from 4px */
+    font-weight: 500;
+}
+
+/* ============================================================
+   3. ENHANCE CARD TITLES
+   ============================================================ */
+
+.details-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 24px; /* Increased from 20px */
+    padding-bottom: 14px; /* Increased from 12px */
+    border-bottom: 2px solid #E5E7EB; /* Increased from 1px */
+    position: relative;
+}
+
+/* Add subtle accent line to card titles */
+.details-card-title::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, #6366F1, #8B5CF6);
+    border-radius: 2px;
+}
+
+/* ============================================================
+   4. IMPROVE DOCUMENT SECTION
+   ============================================================ */
+
+.document-item {
+    display: flex;
+    align-items: center;
+    gap: 14px; /* Increased from 12px */
+    padding: 16px; /* Increased from 12px */
+    background: #F9FAFB;
+    border-radius: 10px; /* Increased from 8px */
+    border: 1px solid #E5E7EB;
+    margin-bottom: 12px;
+    transition: all 0.2s ease;
+}
+
+.document-item:hover {
+    background: #F3F4F6;
+    border-color: #D1D5DB;
+    transform: translateX(4px);
+}
+
+.document-icon {
+    width: 44px; /* Increased from 40px */
+    height: 44px;
+    border-radius: 10px; /* Increased from 8px */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px; /* Increased from 18px */
+    color: white;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.document-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 4px; /* Increased from 2px */
+    word-break: break-all;
+    line-height: 1.4;
+}
+
+.document-size {
+    font-size: 12px;
+    color: #6B7280;
+    font-weight: 500;
+}
+
+/* ============================================================
+   5. ENHANCE BUTTONS
+   ============================================================ */
+
+.details-action-btn {
+    padding: 12px 24px; /* Increased from 10px 20px */
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.details-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.details-action-btn:active {
+    transform: translateY(0);
+}
+
+.details-action-btn i {
+    font-size: 16px;
+}
+
+/* ============================================================
+   6. ADD SUBTLE ANIMATIONS
+   ============================================================ */
+
+/* Fade in animation for cards */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.details-header {
+    animation: fadeInUp 0.4s ease;
+}
+
+.details-card {
+    animation: fadeInUp 0.4s ease;
+}
+
+.details-card:nth-child(1) {
+    animation-delay: 0.1s;
+}
+
+.details-card:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+/* ============================================================
+   7. IMPROVE RESPONSIVE BEHAVIOR
+   ============================================================ */
+
+@media (max-width: 1024px) {
+    .details-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .details-header {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .details-header-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .details-action-btn {
+        flex: 1 1 calc(50% - 6px);
+        justify-content: center;
+        min-width: 140px;
+    }
+}
+
+@media (max-width: 768px) {
+    .details-header {
+        padding: 20px;
+    }
+
+    .details-card {
+        padding: 20px;
+        min-height: auto;
+    }
+
+    .details-header-title {
+        font-size: 24px;
+    }
+
+    .details-field-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .details-action-btn {
+        flex: 1 1 100%;
+    }
+}
+
+/* ============================================================
+   8. IMPROVE TEXT READABILITY
+   ============================================================ */
+
+/* Better line heights for readability */
+.details-field-value {
+    line-height: 1.6;
+}
+
+/* Improve link styling */
+.details-field-value a {
+    color: #2563EB;
+    text-decoration: none;
+    border-bottom: 1px dotted #2563EB;
+    transition: all 0.2s ease;
+}
+
+.details-field-value a:hover {
+    color: #1D4ED8;
+    border-bottom-style: solid;
+}
+
+/* ============================================================
+   9. ADD VISUAL HIERARCHY
+   ============================================================ */
+
+/* Make status badges more prominent */
+.details-status-badge.pending {
+    background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+    color: #92400E;
+    box-shadow: 0 2px 4px rgba(251, 191, 36, 0.2);
+}
+
+.details-status-badge.approved {
+    background: linear-gradient(135deg, #DCFCE7, #BBF7D0);
+    color: #166534;
+    box-shadow: 0 2px 4px rgba(34, 197, 94, 0.2);
+}
+
+.details-status-badge.rejected {
+    background: linear-gradient(135deg, #FEE2E2, #FECACA);
+    color: #991B1B;
+    box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+}
+
+/* ============================================================
+   10. ENSURE CONSISTENT SPACING
+   ============================================================ */
+
+/* Standardize all spacing */
+.application-details-page {
+    padding: 32px;
+    background-color: #F8F9FB;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #2563EB;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 24px; /* Increased from 20px */
+    transition: color 0.2s ease;
+    padding: 8px 0; /* Add padding for better click area */
+}
+
+.back-link:hover {
+    color: #1D4ED8;
+}
+
+/* ============================================================
+   11. FIX EMPTY STATE STYLING
+   ============================================================ */
+
+.details-field-value.empty {
+    color: #9CA3AF;
+    font-style: italic;
+    font-size: 13px;
+}
+
+/* ============================================================
+   12. IMPROVE FOCUS STATES FOR ACCESSIBILITY
+   ============================================================ */
+
+.details-action-btn:focus,
+.document-download:focus,
+.back-link:focus {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+/* ============================================================
+   13. ADD PRINT STYLES
+   ============================================================ */
+
+@media print {
+    .details-header-actions,
+    .back-link {
+        display: none;
+    }
+
+    .details-card {
+        break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid #E5E7EB;
+    }
+
+    .details-grid {
+        display: block;
+    }
+
+    .details-card {
+        margin-bottom: 20px;
+    }
+}
