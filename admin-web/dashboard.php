@@ -11,7 +11,7 @@ if (!isLoggedIn() || $_SESSION['role'] !== 'admin') {
 
 // Get dashboard statistics
 $stats = getDashboardStats();
-$recentActivity = getRecentActivity(6);
+$recentActivity = getRecentActivity(50);
 
 // Fetch pending applications
 try {
@@ -503,7 +503,19 @@ try {
             border-radius: 3px;
         }
     </style>
-</head>
+<style>
+.activity-card .activity-header,.activity-controls,.activity-pages{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.activity-card .activity-header{justify-content:space-between;padding:16px 20px}
+.activity-controls select,.activity-pages button{border:1px solid #dce3eb;border-radius:8px;background:white;color:#334155;font:500 12px Inter,sans-serif;padding:7px;cursor:pointer}
+.activity-card .activity-list{max-height:none;overflow:visible;padding:4px 10px}
+.activity-card .activity-item{padding:7px 10px;align-items:center;overflow-wrap:anywhere}
+.activity-card .activity-content{min-width:0}
+.activity-pages{padding:8px 18px;border-top:1px solid #eef2f6;font-size:12px;color:#52637a}
+.activity-pages span{margin-right:auto}
+.activity-pages button:disabled{opacity:.45;cursor:default}
+.activity-pages button:enabled:hover{background:#eff6ff;color:#1d4ed8}
+.activity-empty{padding:20px;color:#52637a;font-size:14px}
+</style></head>
 <body>
     <div class="dashboard-container">
         <header class="unified-header">
@@ -637,6 +649,20 @@ try {
                     <div class="activity-card">
                         <div class="activity-header">
                             <h3>Recent Activity</h3>
+                            <div class="activity-controls">
+                              <select aria-label="Activity type" id="activity-type">
+                                <option value="all">All activity</option>
+                                <option value="registration">Registrations</option>
+                                <option value="application">Applications</option>
+                                <option value="approved">Approvals</option>
+                                <option value="rejected">Rejections</option>
+                                <option value="other">Other updates</option>
+                              </select>
+                              <select aria-label="Activity order" id="activity-order">
+                                <option value="latest">Latest first</option>
+                                <option value="oldest">Oldest first</option>
+                              </select>
+                            </div>
                         </div>
                         <div class="activity-list">
                             <?php if (empty($recentActivity)): ?>
@@ -646,10 +672,16 @@ try {
                                     </div>
                                 </div>
                             <?php else: ?>
-                                <?php foreach ($recentActivity as $activity): ?>
-                                    <div class="activity-item">
+                                <?php foreach ($recentActivity as $activity):
+                                    $kind = [
+                                        'patient_registered'=>'registration', 'nutritionist_registered'=>'registration',
+                                        'doctor_registered'=>'registration', 'resume_submitted'=>'application',
+                                        'application_approved'=>'approved', 'application_rejected'=>'rejected'
+                                    ][$activity['action_type'] ?? ''] ?? 'other';
+                                ?>
+                                    <div class="activity-item" data-kind="<?= $kind ?>">
                                         <div class="activity-icon">
-                                            <i class="<?php echo htmlspecialchars($activity['icon']); ?>"></i>
+                                            <i class="<?php echo htmlspecialchars(str_replace('fa-shield-check', 'fa-check-circle', $activity['icon'])); ?>"></i>
                                         </div>
                                         <div class="activity-content">
                                             <div class="activity-text"><?php echo htmlspecialchars($activity['description']); ?></div>
@@ -770,5 +802,40 @@ try {
             });
         }
     </script>
-</body>
+<script>
+// Both sources provide a newest-first window of up to 50 recent events.
+document.addEventListener('DOMContentLoaded', () => {
+  const list = document.querySelector('.activity-list')
+  const type = document.querySelector('#activity-type')
+  const order = document.querySelector('#activity-order')
+  const rows = Array.from(list.querySelectorAll('.activity-item')).filter(row => row.querySelector('.activity-icon'))
+  const pager = document.createElement('div')
+  pager.className = 'activity-pages'
+  pager.innerHTML = '<span aria-live="polite"></span><button type="button">Previous</button><button type="button">Next</button>'
+  list.after(pager)
+  const [prev, next] = pager.querySelectorAll('button')
+  const size = 4
+  let start = 0
+  function render(offset) {
+    start = offset
+    const selected = rows.filter(row => type.value === 'all' || row.dataset.kind === type.value)
+    if (order.value === 'oldest') selected.reverse()
+    const count = selected.length
+    list.replaceChildren(...selected.slice(start, start + size))
+    if (!count) {
+      const empty = document.createElement('p')
+      empty.className = 'activity-empty'
+      empty.textContent = 'No matching recent activity.'
+      list.append(empty)
+    }
+    pager.querySelector('span').textContent = count ? (start + 1) + '–' + Math.min(start + size, count) + ' of ' + count : '0 results'
+    prev.disabled = start === 0
+    next.disabled = start + size >= count
+  }
+  prev.onclick = () => render(start - size)
+  next.onclick = () => render(start + size)
+  type.onchange = order.onchange = () => render(0)
+  render(0)
+})
+</script></body>
 </html>

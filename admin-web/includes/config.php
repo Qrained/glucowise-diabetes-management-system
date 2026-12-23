@@ -175,7 +175,7 @@ function getRecentActivity($limit = 10) {
                 description,
                 created_at
             FROM activities
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC, id DESC
             LIMIT $limit
         ");
         $activities = $stmt->fetchAll();
@@ -183,7 +183,7 @@ function getRecentActivity($limit = 10) {
         // Format activities for display
         $formatted = [];
         foreach ($activities as $activity) {
-            $formatted[] = formatActivity($activity);
+            $formatted[] = formatActivity($activity) + ['action_type' => $activity['action_type']];
         }
         
         return $formatted;
