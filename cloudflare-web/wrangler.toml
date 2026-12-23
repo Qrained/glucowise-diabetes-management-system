@@ -1,0 +1,7 @@
+name = "glucowise-app"
+main = "./src/worker.js"
+compatibility_date = "2026-07-01"
+workers_dev = false
+preview_urls = false
+
+# Add a separate production D1 binding named DB after provisioning.
