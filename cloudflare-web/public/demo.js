@@ -214,6 +214,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    for(const [when,icon,message] of [...history,...demoRows.recentActivity].slice(0,50)) {
      const item=document.createElement('div')
      item.className='activity-item'
+     if(when) item.dataset.day=new Date(when).toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'})
      item.dataset.kind=({'user-plus':'registration','file-alt':'application',check:'approved',times:'rejected'})[icon] || 'other'
      item.innerHTML='<div class="activity-icon"><i aria-hidden="true"></i></div><div class="activity-content"><div class="activity-text"></div><div class="activity-time"></div></div>'
      item.querySelector('i').className='fas fa-'+icon
