@@ -13,7 +13,7 @@ test('private dashboard and readiness', async () => {
       ('patient@example.invalid','patient','approved'),('n@example.invalid','nutritionist','pending');
     INSERT INTO nutritionist_applications VALUES ('pending');`);
   const env = {ACCESS_ISSUER:'https://test.cloudflareaccess.com', ACCESS_AUD:'test',
-    DB:{prepare:q=>({first:()=>db.prepare(q).get(),bind:x=>({first:()=>db.prepare(q).get(x)})})}};
+    DB:{prepare:q=>({all:()=>({results:[]}),first:()=>db.prepare(q).get(),bind:x=>({first:()=>db.prepare(q).get(x)})})}};
   const {privateKey, publicKey} = await generateKeyPair('RS256');
   const worker = createWorker(()=>publicKey);
   const sign = (email='admin@example.invalid',aud='test',exp='5m') =>
@@ -46,6 +46,16 @@ test('private dashboard and readiness', async () => {
   assert.match(html,/&lt;script&gt;test/);
   assert.doesNotMatch(html,/Demo Applicant|demo.js|{{/);
   assert.match(html,/No pending applications/);
+  assert.doesNotMatch(html,/<dialog|showModal/);
+  for (const route of ['patients','nutritionists','applications','reports','settings']) {
+    const url = 'https://example.invalid/' + route;
+    assert.equal((await worker.fetch(new Request(url),env)).status,401);
+    const screen = await worker.fetch(new Request(url,{headers:{'Cf-Access-Jwt-Assertion':token}}),env);
+    assert.equal(screen.status,200);
+    const markup = await screen.text();
+    assert.ok(markup.includes('href="/'+route+'" class="nav-item active"'));
+    assert.doesNotMatch(markup,/<dialog|demo\.js|showModal|undefined yet/);
+  }
   db.exec("UPDATE users SET application_status='pending' WHERE role='admin'");
   assert.equal((await call(token)).status,403);
   db.close();
