@@ -1,3 +1,4 @@
+import { dashboard } from './dashboard.js';
 import { createRemoteJWKSet, jwtVerify, errors } from 'jose';
 
 let cached;
@@ -15,7 +16,8 @@ function reply(body, status = 200, extra = {}) {
 export function createWorker(resolve = keys) {
   return { async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    if (!['/api/health', '/api/admin/summary'].includes(path)) return reply({ok:false}, 404);
+    const page = path === '/' || path === '/dashboard';
+    if (!page && !['/api/health', '/api/admin/summary'].includes(path)) return reply({ok:false}, 404);
     if (request.method !== 'GET') return reply({ok:false}, 405, {Allow:'GET'});
     try {
       if (path === '/api/health') {
@@ -39,7 +41,8 @@ export function createWorker(resolve = keys) {
         FROM users WHERE email=? AND role='admin' AND application_status='approved' LIMIT 1
       `).bind(payload.email).first();
       if (!result) return reply({ok:false}, 403);
-      return reply({...result,totalUsers:result.patients+result.nutritionists});
+      const counts = {...result,totalUsers:result.patients+result.nutritionists};
+      return page ? await dashboard(env.DB,payload.email,counts) : reply(counts);
     } catch (e) {
       return reply({ok:false}, e instanceof errors.JOSEError && !(e instanceof errors.JWKSTimeout) ? 401 : 503);
     }
