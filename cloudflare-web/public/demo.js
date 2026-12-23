@@ -211,9 +211,10 @@ document.addEventListener('DOMContentLoaded',()=>{
    const feed=one('.activity-list')
    const history=JSON.parse(sandbox.read('history')||'[]').map(event=>typeof event==='string'?['','pen',event]:[event.at,event.icon,event.message])
    feed.replaceChildren()
-   for(const [when,icon,message] of [...history,...demoRows.recentActivity.slice(0,6)]) {
+   for(const [when,icon,message] of [...history,...demoRows.recentActivity].slice(0,50)) {
      const item=document.createElement('div')
      item.className='activity-item'
+     item.dataset.kind=({'user-plus':'registration','file-alt':'application',check:'approved',times:'rejected'})[icon] || 'other'
      item.innerHTML='<div class="activity-icon"><i aria-hidden="true"></i></div><div class="activity-content"><div class="activity-text"></div><div class="activity-time"></div></div>'
      item.querySelector('i').className='fas fa-'+icon
      const palette={check:['#dcfce7','#15803d'],times:['#fee2e2','#b91c1c'],'file-alt':['#fef3c7','#92400e']}
