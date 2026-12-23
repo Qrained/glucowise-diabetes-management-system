@@ -1,10 +1,10 @@
 name = "glucowise-app"
 main = "./src/worker.js"
 compatibility_date = "2026-07-01"
-workers_dev = false
+workers_dev = true
 preview_urls = false
 
-# Keep public routes disabled until authentication and role checks are ready.
+# Cloudflare Access protects all traffic. The admin API also checks JWTs and D1 roles.
 [[d1_databases]]
 binding = "DB"
 database_name = "glucowise-app-db"
