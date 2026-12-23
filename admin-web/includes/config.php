@@ -183,7 +183,7 @@ function getRecentActivity($limit = 10) {
         // Format activities for display
         $formatted = [];
         foreach ($activities as $activity) {
-            $formatted[] = formatActivity($activity) + ['action_type' => $activity['action_type']];
+            $formatted[] = formatActivity($activity) + ['activity_day' => substr($activity['created_at'], 0, 10), 'action_type' => $activity['action_type']];
         }
         
         return $formatted;
