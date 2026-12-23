@@ -1,8 +1,21 @@
 # GlucoWise — Diabetes Self-Management System
 
-GlucoWise is a Final Year Project (FYP) designed to support day-to-day diabetes self-management and coordinated nutritional care. The system combines a Flutter mobile application, a PHP administrator portal, and a Node.js/Express REST API in one portfolio-friendly monorepo.
+GlucoWise helps patients track glucose readings and meals, share progress with a nutritionist, and follow personalised meal plans. Administrators review nutritionist applications and manage accounts.
 
-This repository is a sanitized public copy. It demonstrates the system design and source code, but it intentionally does not include private configuration, production data, Firebase service-account credentials, or user-uploaded documents. A clean database schema and private local configuration are required before the complete system can run.
+**[Open the admin demo](https://glucowise-demo.nurarinaqistinah.workers.dev/)** · [Demo source](cloudflare-web/) · [Original PHP portal](admin-web/) · [Flutter app](mobile-app/) · [REST API](backend/)
+
+## Try the admin workflow
+
+1. Open the demo and select **Open admin demo**. No account is required.
+2. Under **Pending Nutritionist Applications**, select **Review** and approve an application or reject it with a reason.
+3. Return to **Dashboard** to see the pending count change. Filter **Recent Activity** by event type or date range to find your decision.
+4. Select **Reset demo** to restore the sample records.
+
+![GlucoWise dashboard showing registration trends, recent activity and pending nutritionist applications](docs/screenshots/admin-dashboard.svg)
+
+The Cloudflare Workers demo uses synthetic profiles. Changes stay in your browser tab and clear when you sign out. Please use sample data only.
+
+The original Final Year Project includes a Flutter app for patients and nutritionists, a PHP admin portal and a Node.js/Express API backed by MySQL. Running the full system requires a compatible database and private configuration. See [local setup](#safe-local-setup).
 
 ## Project context and recognition
 
@@ -35,6 +48,7 @@ GlucoWise was developed as a Bachelor of Software Engineering Final Year Project
 
 | Layer | Technologies |
 |---|---|
+| Public admin demo | HTML, CSS, JavaScript, Cloudflare Workers and D1 |
 | Mobile client | Flutter and Dart |
 | Administrator portal | PHP, HTML, CSS, and JavaScript |
 | REST API | Node.js and Express |
@@ -45,7 +59,8 @@ GlucoWise was developed as a Bachelor of Software Engineering Final Year Project
 ## Monorepo structure
 
 ```text
-glucowise-public/
+glucowise-diabetes-management-system/
+├── cloudflare-web/    # Public admin demo on Cloudflare Workers
 ├── mobile-app/        # Flutter application for patients and nutritionists
 ├── admin-web/         # PHP administrator portal
 ├── backend/           # Node.js/Express REST API
@@ -121,17 +136,6 @@ The mobile client communicates with the backend through REST API calls. The PHP 
 
 Never commit local environment files or restored Firebase configuration.
 
-## Screenshots
-
-Screenshots are intentionally not copied from the private working project yet. Future sanitized images can be added under `docs/screenshots/`:
-
-- `docs/screenshots/patient-dashboard.png`
-- `docs/screenshots/glucose-log.png`
-- `docs/screenshots/nutritionist-dashboard.png`
-- `docs/screenshots/admin-dashboard.png`
-
-Only screenshots containing synthetic demonstration data should be published.
-
 ## What I learned
 
 Building GlucoWise provided practical experience designing a multi-role health-management system, integrating mobile and web clients with REST services, structuring relational data, handling asynchronous client/server workflows, and improving the security and privacy boundaries required for health-related software.
@@ -147,4 +151,4 @@ The remaining example configuration contains placeholders only. This source is a
 - A clean compatible database schema is required and is not currently included as a complete public migration set.
 - Private environment and Firebase client configuration must be supplied locally.
 - The sanitized copy has not been validated against production infrastructure.
-- Comprehensive CSRF protection remains future work before any public deployment of the administrator portal.
+- Comprehensive CSRF protection remains future work before deploying the original PHP administrator portal publicly.
