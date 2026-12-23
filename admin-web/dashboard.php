@@ -506,7 +506,11 @@ try {
 <style>
 .activity-card .activity-header,.activity-controls,.activity-pages{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .activity-card .activity-header{justify-content:space-between;padding:16px 20px}
-.activity-controls select,.activity-pages button{border:1px solid #dce3eb;border-radius:8px;background:white;color:#334155;font:500 12px Inter,sans-serif;padding:7px;cursor:pointer}
+.activity-controls{min-width:0;align-items:flex-end}
+.activity-controls label{display:grid;gap:3px;font:500 11px Inter,sans-serif;color:#475569}
+.activity-controls input{min-width:0;width:130px;box-sizing:border-box}
+.activity-controls :is(input,button,select){height:34px;box-sizing:border-box}
+.activity-controls :is(input,button,select),.activity-pages button{border:1px solid #dce3eb;border-radius:8px;background:white;color:#334155;font:500 12px Inter,sans-serif;padding:7px;cursor:pointer}
 .activity-card .activity-list{max-height:none;overflow:visible;padding:4px 10px}
 .activity-card .activity-item{padding:7px 10px;align-items:center;overflow-wrap:anywhere}
 .activity-card .activity-content{min-width:0}
@@ -658,10 +662,9 @@ try {
                                 <option value="rejected">Rejections</option>
                                 <option value="other">Other updates</option>
                               </select>
-                              <select aria-label="Activity order" id="activity-order">
-                                <option value="latest">Latest first</option>
-                                <option value="oldest">Oldest first</option>
-                              </select>
+                              <label>Start date<input type="date" id="activity-from"></label>
+                              <label>End date<input type="date" id="activity-to"></label>
+                              <button type="button" id="activity-clear" aria-label="Clear activity dates">Clear</button>
                             </div>
                         </div>
                         <div class="activity-list">
@@ -679,7 +682,7 @@ try {
                                         'application_approved'=>'approved', 'application_rejected'=>'rejected'
                                     ][$activity['action_type'] ?? ''] ?? 'other';
                                 ?>
-                                    <div class="activity-item" data-kind="<?= $kind ?>">
+                                    <div class="activity-item" data-day="<?= htmlspecialchars($activity['activity_day'] ?? '') ?>" data-kind="<?= $kind ?>">
                                         <div class="activity-icon">
                                             <i class="<?php echo htmlspecialchars(str_replace('fa-shield-check', 'fa-check-circle', $activity['icon'])); ?>"></i>
                                         </div>
@@ -807,7 +810,9 @@ try {
 document.addEventListener('DOMContentLoaded', () => {
   const list = document.querySelector('.activity-list')
   const type = document.querySelector('#activity-type')
-  const order = document.querySelector('#activity-order')
+  const from = document.querySelector('#activity-from')
+  const to = document.querySelector('#activity-to')
+  const clear = document.querySelector('#activity-clear')
   const rows = Array.from(list.querySelectorAll('.activity-item')).filter(row => row.querySelector('.activity-icon'))
   const pager = document.createElement('div')
   pager.className = 'activity-pages'
@@ -818,14 +823,18 @@ document.addEventListener('DOMContentLoaded', () => {
   let start = 0
   function render(offset) {
     start = offset
-    const selected = rows.filter(row => type.value === 'all' || row.dataset.kind === type.value)
-    if (order.value === 'oldest') selected.reverse()
+    const invalid = from.value && to.value && from.value > to.value
+    clear.disabled = !from.value && !to.value
+    const selected = rows.filter(({dataset: {kind, day}}) =>
+      (type.value === 'all' || kind === type.value) &&
+      (!from.value || day >= from.value) && (!to.value || day <= to.value))
     const count = selected.length
     list.replaceChildren(...selected.slice(start, start + size))
     if (!count) {
       const empty = document.createElement('p')
       empty.className = 'activity-empty'
-      empty.textContent = 'No matching recent activity.'
+      empty.setAttribute('role', 'status')
+      empty.textContent = invalid ? 'End date must be on or after start date.' : 'No matches in the latest 50 activities.'
       list.append(empty)
     }
     pager.querySelector('span').textContent = count ? (start + 1) + '–' + Math.min(start + size, count) + ' of ' + count : '0 results'
@@ -834,7 +843,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   prev.onclick = () => render(start - size)
   next.onclick = () => render(start + size)
-  type.onchange = order.onchange = () => render(0)
+  type.onchange = from.onchange = to.onchange = () => render(0)
+  clear.onclick = () => { from.value = to.value = ''; render(0); from.focus() }
   render(0)
 })
 </script></body>
