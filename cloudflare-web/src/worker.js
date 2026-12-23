@@ -16,7 +16,7 @@ function reply(body, status = 200, extra = {}) {
 export function createWorker(resolve = keys) {
   return { async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    const page = path === '/' || path === '/dashboard';
+    const page = path === '/' ? 'dashboard' : ['dashboard','patients','nutritionists','reports','applications','settings'].find(name=>path==='/'+name);
     if (!page && !['/api/health', '/api/admin/summary'].includes(path)) return reply({ok:false}, 404);
     if (request.method !== 'GET') return reply({ok:false}, 405, {Allow:'GET'});
     try {
@@ -42,7 +42,7 @@ export function createWorker(resolve = keys) {
       `).bind(payload.email).first();
       if (!result) return reply({ok:false}, 403);
       const counts = {...result,totalUsers:result.patients+result.nutritionists};
-      return page ? await dashboard(env.DB,payload.email,counts) : reply(counts);
+      return page ? await dashboard(env.DB,payload.email,counts,page) : reply(counts);
     } catch (e) {
       return reply({ok:false}, e instanceof errors.JOSEError && !(e instanceof errors.JWKSTimeout) ? 401 : 503);
     }
