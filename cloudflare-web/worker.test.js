@@ -35,6 +35,17 @@ test('private dashboard and readiness', async () => {
   const result = await call(token);
   assert.equal(result.headers.get('Cache-Control'),'no-store');
   assert.deepEqual(await result.json(),{patients:1,nutritionists:0,pendingApplications:1,totalUsers:1});
+  const page = (token) => worker.fetch(new Request('https://example.invalid/dashboard',
+    {headers:token ? {'Cf-Access-Jwt-Assertion':token} : {}}),env);
+  assert.equal((await page()).status,401);
+  assert.equal((await page(await sign('patient@example.invalid'))).status,403);
+  env.DB.batch = async () => [{results:[{action_type:'registration',description:'<script>test</script>'}]},{results:[]},{results:[]}];
+  const response = await page(token);
+  assert.equal(response.status,200);
+  const html = await response.text();
+  assert.match(html,/&lt;script&gt;test/);
+  assert.doesNotMatch(html,/Demo Applicant|demo.js|{{/);
+  assert.match(html,/No pending applications/);
   db.exec("UPDATE users SET application_status='pending' WHERE role='admin'");
   assert.equal((await call(token)).status,403);
   db.close();
