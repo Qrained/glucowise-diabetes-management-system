@@ -1,5 +1,14 @@
 # Cloudflare Workers Builds runs Wrangler from cloudflare-web/.
 name = "glucowise"
 compatibility_date = "2026-07-01"
+main = "./src/d1-health.js"
+
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "glucowise-demo-db"
+database_id = "0a48a1c8-be15-4522-b0c9-ac81ca400482"
