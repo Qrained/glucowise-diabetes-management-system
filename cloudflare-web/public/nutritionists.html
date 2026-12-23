@@ -499,7 +499,7 @@
                 if (dateFrom) params.append('date_from', dateFrom);
                 if (dateTo) params.append('date_to', dateTo);
                 
-                const response = await fetch(`api/search-nutritionists.html?${params.toString()}`);
+                const response = await searchDemo(`api/search-nutritionists.html?${params.toString()}`);
                 const result = await response.json();
                 
                 if (result.success) {

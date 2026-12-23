@@ -706,7 +706,7 @@
                 if (dateFrom) params.append('date_from', dateFrom);
                 if (dateTo) params.append('date_to', dateTo);
                 
-                const response = await fetch(`api/search-applications.html?${params.toString()}`);
+                const response = await searchDemo(`api/search-applications.html?${params.toString()}`);
                 const result = await response.json();
                 
                 if (result.success) {

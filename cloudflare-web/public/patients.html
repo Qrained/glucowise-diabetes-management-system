@@ -448,7 +448,7 @@
                 if (dateTo) params.append('date_to', dateTo);
                 
                 // Fetch from API
-                const response = await fetch(`api/search-patients.html?${params.toString()}`);
+                const response = await searchDemo(`api/search-patients.html?${params.toString()}`);
                 const result = await response.json();
                 
                 if (result.success) {
