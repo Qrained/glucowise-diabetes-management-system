@@ -572,7 +572,7 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Ã¢Å“â€œ Application approved successfully!');
+                        alert('Application approved successfully!');
                         window.location.href = 'applications.html';
                     } else {
                         alert('Error: ' + (data.message || data.error || 'Failed to approve application'));
@@ -614,7 +614,7 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Ã¢Å“â€œ Application rejected successfully!');
+                        alert('Application rejected successfully!');
                         window.location.href = 'applications.html';
                     } else {
                         alert('Error: ' + (data.message || data.error || 'Failed to reject application'));
