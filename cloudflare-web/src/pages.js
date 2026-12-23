@@ -14,6 +14,68 @@ const queries = {
     FROM nutritionist_applications GROUP BY month,application_status`
 };
 
+const directoryStyles = String.raw`.dashboard-content .gw-filter{margin:20px 0;padding:24px;background:white;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 2px 4px #00000009}
+.gw-filter .filter-grid{display:grid;grid-template-columns:minmax(180px,1fr) 140px 160px 160px 100px;align-items:end;gap:12px}
+.gw-filter .filter-field{display:flex;flex-direction:column;gap:6px;min-width:0;position:relative;grid-column:auto}
+.gw-filter .filter-label{margin:0;font:600 12px/18px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:#6b7280}
+.gw-filter .filter-field :is(input,select){box-sizing:border-box;height:40px;min-width:0;width:100%;border-radius:8px;padding:0 12px;border:1px solid #d1d5db;background:white;color:#111827;font:400 14px Inter,sans-serif}
+.gw-filter .filter-field #searchInput{padding-left:40px}
+.gw-filter .search-field .fa-search{position:absolute;left:12px;bottom:12px;top:auto;transform:none;color:#9ca3af;font-size:16px}
+.gw-filter #clearFilters,.gw-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;height:40px;font:600 14px Inter,sans-serif;border:none;border-radius:8px;cursor:pointer;white-space:nowrap}
+.gw-filter #clearFilters{width:100%;background:#fef3c7;color:#92400e}
+.gw-actions,.gw-actions .actions-left{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.gw-actions{justify-content:space-between;margin:20px 0}
+.gw-actions #exportToCSV{background:#3b82f6;color:white}
+.gw-actions #printReport,.gw-actions .count-badge{background:#f3f4f6;color:#374151}
+.gw-actions .count-badge{font:600 14px Inter,sans-serif;padding:8px 16px;border-radius:8px}
+.gw-actions button:hover,.gw-filter button:hover{filter:brightness(.95)}
+.pref-note{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#142f51;color:white;padding:12px 18px;border-radius:9px;z-index:5000;font-size:14px}
+@media(max-width:1200px){.gw-filter .filter-grid{grid-template-columns:1fr 160px 160px 100px!important}.gw-filter .search-field{grid-column:1/-1}}
+@media(max-width:980px){.gw-filter .filter-grid{grid-template-columns:1fr 1fr!important}.gw-filter #clearFilters{grid-column:1/-1}.gw-filter .filter-field:nth-child(2){grid-column:1/-1}}
+@media(max-width:560px){.dashboard-content .gw-filter{padding:16px}.gw-filter .filter-grid{grid-template-columns:1fr!important}.gw-actions .actions-left{display:grid;grid-template-columns:1fr 1fr;width:100%}.gw-actions .btn{font-size:12px;padding:0 6px}}
+`;
+const preferences = String.raw`{
+ const prefix='gw.admin.';
+ const get=k=>{try{return localStorage.getItem(prefix+k)}catch{return null}};
+ const save=(k,v)=>{try{localStorage.setItem(prefix+k,v);return true}catch{return false}};
+ const enabled=k=>get(k)!=='off';
+ const note=text=>{
+   document.querySelector('.pref-note')?.remove();
+   const p=document.createElement('div');p.className='pref-note';p.role='status';p.textContent=text;
+   document.body.append(p);setTimeout(()=>p.remove(),3500);
+ };
+ const updateBadge=()=>{const b=document.querySelector('.sidebar .badge');if(b)b.hidden=!enabled('badge')};
+ updateBadge();
+ let last=Date.now();
+ const touch=()=>{last=Date.now();save('last',String(last))};
+ function check(){
+   if(enabled('timeout')&&Date.now()-Math.max(last,Number(get('last'))||0)>=1200000){
+     location.replace('/cdn-cgi/access/logout');return false;
+   }
+   return true;
+ }
+ touch();
+ setInterval(check,5000);
+ for(const event of ['pointerdown','keydown','scroll','pointermove'])addEventListener(event,()=>{
+   if(Date.now()-last>1000&&check())touch();
+ },{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ for(const input of document.querySelectorAll('[data-pref]')){
+   const key=input.dataset.pref;input.checked=enabled(key);
+   input.onchange=()=>{
+     if(!save(key,input.checked?'on':'off')){input.checked=!input.checked;note('Browser storage is unavailable.');return}
+     updateBadge();touch();note('Preference saved in this browser.');
+   };
+ }
+ const decision=document.querySelector('.activity-item[data-kind=approved],.activity-item[data-kind=rejected]');
+ if(decision){
+   const stamp=decision.querySelector('.activity-time').textContent;
+   const previous=get('decision');
+   if(previous&&previous!==stamp&&enabled('alerts'))note('Application status updated. See Recent Activity.');
+   save('decision',stamp);
+ }
+}
+`;
 const css = `
 .table-card-body{overflow:auto}.data-table{min-width:720px}.data-table td{overflow-wrap:anywhere}
 #pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:16px;font-size:13px}
@@ -132,8 +194,8 @@ export async function view(db,page,counts){
   const script=!screen?plot:page==='settings'?'':page==='reports'?
     '('+reports+')('+json+','+counts.patients+','+counts.nutritionists+');':
     '('+directory+')('+json+',"'+page+'");';
-  const html=shell.replace('{{css}}',()=>css+(screen?.css||'')).replace('{{body}}',()=>screen?.body||home)
-    .replace('{{script}}',()=>script).replace('class="nav-item active"','class="nav-item"')
+  const html=shell.replace('{{css}}',()=>css+(screen?.css||'')+directoryStyles).replace('{{body}}',()=>screen?.body||home)
+    .replace('{{script}}',()=>preferences+'\n'+script).replace('class="nav-item active"','class="nav-item"')
     .replace('href="/'+page+'" class="nav-item"','href="/'+page+'" class="nav-item active" aria-current="page"')
     .replace('GlucoWise Admin Dashboard','GlucoWise Admin · '+page[0].toUpperCase()+page.slice(1));
   return {html,rejected:rows.reduce((n,r)=>n+(r.application_status==='rejected'?r.n||1:0),0)};
