@@ -15,6 +15,56 @@ const queries = {
 };
 
 const directoryStyles = String.raw`
+/* Keep the directory grid stable when a search changes the row count. */
+@media screen {
+ html{scrollbar-gutter:stable}
+ .table-card-body{min-width:0;overflow-x:auto}
+ .table-card-body table.data-table{table-layout:fixed;width:100%;min-width:1190px}
+ .table-card-body #patientsTable{min-width:940px}
+ .table-card-body .data-table :is(th,td){padding:10px 14px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+ .table-card-body .data-table th{white-space:nowrap;font:600 12px/19px Inter,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+ .table-card-body .data-table td[colspan]{text-align:center}
+ #patientsTable th:nth-child(1){width:60px!important}
+ #patientsTable th:nth-child(2){width:21%!important}
+ #patientsTable th:nth-child(3){width:auto!important}
+ #patientsTable th:nth-child(4){width:15%!important}
+ #patientsTable th:nth-child(5){width:11%!important}
+ #patientsTable th:nth-child(6){width:140px!important}
+ #patientsTable th:nth-child(7){width:100px!important}
+ #nutritionistsTable th:nth-child(1){width:60px!important}
+ #nutritionistsTable th:nth-child(2){width:14%!important}
+ #nutritionistsTable th:nth-child(3){width:9%!important}
+ #nutritionistsTable th:nth-child(4){width:auto!important}
+ #nutritionistsTable th:nth-child(5){width:11%!important}
+ #nutritionistsTable th:nth-child(6){width:15%!important}
+ #nutritionistsTable th:nth-child(7){width:120px!important}
+ #nutritionistsTable th:nth-child(8){width:140px!important}
+ #nutritionistsTable th:nth-child(9){width:100px!important}
+ #applicationsTable th:nth-child(1){width:60px!important}
+ #applicationsTable th:nth-child(2){width:14%!important}
+ #applicationsTable th:nth-child(3){width:9%!important}
+ #applicationsTable th:nth-child(4){width:auto!important}
+ #applicationsTable th:nth-child(5){width:11%!important}
+ #applicationsTable th:nth-child(6){width:15%!important}
+ #applicationsTable th:nth-child(7){width:120px!important}
+ #applicationsTable th:nth-child(8){width:140px!important}
+ #applicationsTable th:nth-child(9){width:120px!important}
+}
+
+@media screen and (max-width:1550px){
+ .table-card-body table.data-table{min-width:960px}
+ .table-card-body #patientsTable{min-width:800px}
+ .table-card-body .data-table :is(th,td){padding-inline:8px}
+ .table-card-body #nutritionistsTable thead tr th:nth-child(7),.table-card-body #applicationsTable thead tr th:nth-child(7){width:100px!important}
+ .table-card-body :is(#nutritionistsTable,#applicationsTable,#patientsTable) thead tr th:first-child{width:44px!important}
+ .table-card-body :is(#nutritionistsTable,#applicationsTable,#patientsTable) thead tr th:nth-last-child(2){width:112px!important}
+ .table-card-body :is(#nutritionistsTable,#applicationsTable,#patientsTable) thead tr th:last-child{width:85px!important}
+}
+.gw-view{border:0;padding:6px 10px;border-radius:8px;background:#edf3fa;color:#254569;font:600 14px Inter,sans-serif;cursor:pointer}
+.gw-detail dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;padding:10px}
+.gw-detail dt{font-weight:600}
+@media print{.gw-view,.gw-detail,.data-table th:last-child,.data-table tr:not(.gw-detail) td:last-child:not([colspan]){display:none}}
+
 .fa-download:before{content:"\f019"}
 .fa-print:before{content:"\f02f"}
 .gw-actions .btn{border:0;box-shadow:none;letter-spacing:normal;text-transform:none}
@@ -110,6 +160,12 @@ const directory = String.raw`function directory(rows, page){
   let status=tabs.find(t=>t.dataset.status===new URLSearchParams(location.search).get('status'))?.dataset.status||'all';
   const columns=page==='patients'?['full_name','email','phone','gender','day']:
     ['full_name','gender','email','phone','qualification','application_status','day'];
+  const head=el('tableBody').closest('table').tHead.rows[0];
+  const labels=Array.from(head.cells,c=>c.textContent.trim());
+  const action=document.createElement('th');
+  action.scope='col';
+  action.textContent=page==='applications'?'Actions':'Profile';
+  head.append(action);
   let offset=0, data=[];
   function values(row,i){return [i+1,...columns.map(key=>row[key]||'—')]}
   function draw(print=false){
@@ -118,11 +174,38 @@ const directory = String.raw`function directory(rows, page){
     const start=print?0:offset;
     data.slice(start,print?undefined:start+10).forEach((row,i)=>{
       const tr=body.insertRow();
-      for(const value of values(row,start+i))tr.insertCell().textContent=value;
+      const cells=values(row,start+i);
+      if(row.day)cells[cells.length-1]=new Date(row.day+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+      for(const value of cells)tr.insertCell().textContent=value;
+      const button=document.createElement('button');
+      button.className='gw-view';
+      button.textContent='View';
+      button.setAttribute('aria-label','View '+(row.full_name||row.email||'details'));
+      button.setAttribute('aria-expanded','false');
+      tr.insertCell().append(button);
+      let detail;
+      button.onclick=()=>{
+        if(detail){detail.remove();detail=null}
+        else{
+          detail=document.createElement('tr');
+          detail.className='gw-detail';
+          const cell=detail.insertCell();
+          cell.colSpan=head.cells.length;
+          const list=document.createElement('dl');
+          labels.forEach((label,index)=>{
+            if(index===0)return;
+            const dt=document.createElement('dt'),dd=document.createElement('dd');
+            dt.textContent=label;dd.textContent=cells[index];list.append(dt,dd);
+          });
+          cell.append(list);tr.after(detail);
+        }
+        button.textContent=detail?'Close':'View';
+        button.setAttribute('aria-expanded',String(!!detail));
+      };
     });
     if(!data.length){
       const cell=body.insertRow().insertCell();
-      cell.colSpan=columns.length+1;
+      cell.colSpan=head.cells.length;
       cell.className='empty';
       cell.textContent=inputs[2].value && inputs[3].value && inputs[2].value>inputs[3].value?
         'Start date must be on or before end date.':rows.length?'No matching records.':'No '+page+' yet.';
@@ -154,7 +237,7 @@ const directory = String.raw`function directory(rows, page){
   window.onafterprint=()=>draw();
   el('exportToCSV').onclick=()=>{
     const quote=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
-    const lines=[[...document.querySelectorAll('thead th')].map(th=>th.textContent),...data.map(values)];
+    const lines=[labels,...data.map(values)];
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
     a.download=page+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
