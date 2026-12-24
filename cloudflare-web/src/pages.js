@@ -1,4 +1,4 @@
-import {shell,home,plot} from './layout.js';
+import {shell,pageShell,home,plot} from './layout.js';
 import screens from './screens.js';
 
 const queries = {
@@ -14,20 +14,32 @@ const queries = {
     FROM nutritionist_applications GROUP BY month,application_status`
 };
 
-const directoryStyles = String.raw`.dashboard-content .gw-filter{margin:20px 0;padding:24px;background:white;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 2px 4px #00000009}
-.gw-filter .filter-grid{display:grid;grid-template-columns:minmax(180px,1fr) 140px 160px 160px 100px;align-items:end;gap:12px}
+const directoryStyles = String.raw`
+.fa-download:before{content:"\f019"}
+.fa-print:before{content:"\f02f"}
+.gw-actions .btn{border:0;box-shadow:none;letter-spacing:normal;text-transform:none}
+.gw-actions .btn i{margin:0}
+.dashboard-grid:has([data-pref]){display:block}
+.dashboard-grid:has([data-pref])>.stat-card{padding:24px}
+.dashboard-grid:has([data-pref]) .access-info{margin-top:16px;font-size:16px}
+.data-table th:first-child{width:60px}
+.data-table th:last-child{width:140px}
+#roleChart,#trendsChart{display:block;max-width:100%;margin:auto}
+@media print{.gw-actions,.sidebar-overlay,.pref-note{display:none!important}.chart-card,.stats-grid,.full-width-section{break-inside:avoid}.dashboard-content{padding:0!important}}
+.dashboard-content .gw-filter{margin:20px 0 24px;padding:24px;background:white;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 2px 4px #00000009}
+.gw-filter .filter-grid{display:grid;grid-template-columns:minmax(180px,1fr) 150px 152px 152px 100px;align-items:end;gap:12px}
 .gw-filter .filter-field{display:flex;flex-direction:column;gap:6px;min-width:0;position:relative;grid-column:auto}
 .gw-filter .filter-label{margin:0;font:600 12px/18px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:#6b7280}
 .gw-filter .filter-field :is(input,select){box-sizing:border-box;height:40px;min-width:0;width:100%;border-radius:8px;padding:0 12px;border:1px solid #d1d5db;background:white;color:#111827;font:400 14px Inter,sans-serif}
 .gw-filter .filter-field #searchInput{padding-left:40px}
 .gw-filter .search-field .fa-search{position:absolute;left:12px;bottom:12px;top:auto;transform:none;color:#9ca3af;font-size:16px}
-.gw-filter #clearFilters,.gw-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;height:40px;font:600 14px Inter,sans-serif;border:none;border-radius:8px;cursor:pointer;white-space:nowrap}
+.gw-filter #clearFilters,.gw-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;height:36px;font:600 14px Inter,sans-serif;border:none;border-radius:8px;cursor:pointer;white-space:nowrap}
 .gw-filter #clearFilters{width:100%;background:#fef3c7;color:#92400e}
 .gw-actions,.gw-actions .actions-left{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.gw-actions{justify-content:space-between;margin:20px 0}
+.gw-actions{justify-content:space-between;margin:20px 0;flex-direction:row;align-items:center}.gw-actions .actions-left{justify-content:flex-start;flex-direction:row}
 .gw-actions #exportToCSV{background:#3b82f6;color:white}
 .gw-actions #printReport,.gw-actions .count-badge{background:#f3f4f6;color:#374151}
-.gw-actions .count-badge{font:600 14px Inter,sans-serif;padding:8px 16px;border-radius:8px}
+.gw-actions .count-badge{font:600 14px/22px Inter,sans-serif;padding:8px 16px;border-radius:8px}
 .gw-actions button:hover,.gw-filter button:hover{filter:brightness(.95)}
 .pref-note{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#142f51;color:white;padding:12px 18px;border-radius:9px;z-index:5000;font-size:14px}
 @media(max-width:1200px){.gw-filter .filter-grid{grid-template-columns:1fr 160px 160px 100px!important}.gw-filter .search-field{grid-column:1/-1}}
@@ -155,38 +167,53 @@ const reports = String.raw`function reports(data,patients,nutritionists){
   const now=new Date(Date.now()+28800000);
   const months=Array.from({length:12},(_,i)=>new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-11+i,1)).toISOString().slice(0,7));
   const totals=months.map(m=>data.reduce((n,r)=>n+(r.month===m?r.n:0),0));
+  document.getElementById('printReport').onclick=()=>window.print();
+  document.getElementById('exportToCSV').onclick=()=>{
+    const summary=Array.from(document.querySelectorAll('.summary-list li'),li=>[li.querySelector('.label').textContent.trim(),li.querySelector('.value').textContent.trim()]);
+    const lines=[['Metric','Count'],...summary,[],['Month','Applications submitted'],...months.map((m,i)=>[m,totals[i]])];
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([lines.map(row=>row.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    link.download='glucowise-summary.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
   for(const canvas of document.querySelectorAll('canvas')){
     const roles=canvas.id==='roleChart';
     canvas.setAttribute('aria-label',roles?patients+' patients, '+nutritionists+' nutritionists':months.map((m,i)=>m+' '+totals[i]).join(', '));
     function draw(){
-      const w=canvas.parentElement.clientWidth-40,h=220;
+      const w=canvas.parentElement.clientWidth-48,h=300;
       if(w<40)return;
       canvas.width=w;canvas.height=h;
       const c=canvas.getContext('2d');c.textAlign='center';c.fillStyle='#64748b';c.font='12px Inter, sans-serif';
       if(roles){
         const total=patients+nutritionists;
-        if(!total)return c.fillText('No registrations yet.',w/2,110);
-        let a=-Math.PI/2;
-        for(const [n,color,label,x] of [[patients,'#2563eb','Patients',-50],[nutritionists,'#059669','Nutritionists',45]]){
-          c.strokeStyle=c.fillStyle=color;c.lineWidth=28;c.beginPath();c.arc(w/2,95,65,a,a+=Math.PI*2*n/total);c.stroke();
-          c.fillText(label,w/2+x,203);
+        if(!total)return c.fillText('No registrations yet.',w/2,145);
+        let a=-Math.PI/2;const radius=Math.min(110,w*.37);
+        for(const [n,color,label,x] of [[patients,'#3b82f6','Patients',-80],[nutritionists,'#22c55e','Approved Nutritionists',39]]){
+          c.strokeStyle=c.fillStyle=color;c.lineWidth=radius*.42;c.beginPath();c.arc(w/2,134,radius,a,a+=Math.PI*2*n/total);c.stroke();
+          c.fillRect(w/2+x-(x<0?37:76),278,12,12);c.fillStyle="#475569";c.fillText(label,w/2+x+6,289);
         }
       }else{
         const max=Math.max(...totals);
-        if(!max)return c.fillText('No applications in the last 12 months.',w/2,110);
+        if(!max)return c.fillText('No applications in the last 12 months.',w/2,145);
         totals.forEach((n,i)=>{
-          const x=(i+.5)*w/12,y=180-150*n/max;
-          c.fillStyle='#2563eb';c.fillRect(x-w/45,y,w/22,180-y);
+          const x=(i+.5)*w/12,y=260-220*n/max;
+          c.fillStyle='#2563eb';c.fillRect(x-w/45,y,w/22,260-y);
           c.fillStyle='#475569';c.fillText(n,x,y-6);
-          if(w>440||i%2===0)c.fillText(months[i].slice(5)+'/'+months[i].slice(2,4),x,205);
+          if(w>440||i%2===0)c.fillText(months[i].slice(5)+'/'+months[i].slice(2,4),x,285);
         });
       }
     }
-    draw();window.addEventListener('resize',draw);
+    draw();new ResizeObserver(draw).observe(canvas.parentElement);
   }
 }
 
 `;
+// Reuse the directory action group so icons, spacing and labels stay in sync.
+const buttons=screens.nutritionists.body.match(/<div class="actions-left">[\s\S]*?<\/div>/)[0];
+screens.reports.body=screens.reports.body
+  .replace('<!-- 3 HORIZONTAL STAT CARDS -->','<div class="actions-bar gw-actions">'+buttons+'</div>')
+  .replace('</ul>','</ul><div class="summary-note"><p>Totals include patients and approved nutritionists. Monthly figures show applications submitted over the last 12 months.</p></div>');
+screens.settings.body=screens.settings.body.replace(/<button disabled[^>]*>[\s\S]*?<\/button>/,'<p class="access-info">Sign-in managed by Cloudflare Access.</p>')
+  .replace('Show pending applications in the sidebar','Show pending application count');
 export async function view(db,page,counts){
   const screen=screens[page];
   const rows=queries[page]?(await db.prepare(queries[page]).all()).results:[];
@@ -194,7 +221,7 @@ export async function view(db,page,counts){
   const script=!screen?plot:page==='settings'?'':page==='reports'?
     '('+reports+')('+json+','+counts.patients+','+counts.nutritionists+');':
     '('+directory+')('+json+',"'+page+'");';
-  const html=shell.replace('{{css}}',()=>css+(screen?.css||'')+directoryStyles).replace('{{body}}',()=>screen?.body||home)
+  const html=(screen?pageShell:shell).replace('{{css}}',()=>css+(screen?.css||'')+directoryStyles).replace('{{body}}',()=>screen?.body||home)
     .replace('{{script}}',()=>preferences+'\n'+script).replace('class="nav-item active"','class="nav-item"')
     .replace('href="/'+page+'" class="nav-item"','href="/'+page+'" class="nav-item active" aria-current="page"')
     .replace('GlucoWise Admin Dashboard','GlucoWise Admin · '+page[0].toUpperCase()+page.slice(1));
