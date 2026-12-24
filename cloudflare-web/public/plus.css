@@ -127,3 +127,48 @@ div:has(> .btn-filter),div:has(> #totalCount){flex-wrap:wrap!important}
  .main-content:has(.gw-filter,.gw-report-actions){padding-inline:0!important}
  .dashboard-content:has(.gw-filter,.gw-report-actions){padding-inline:16px}
 }
+
+/* Keep the directory grid stable when a search changes the row count. */
+@media screen {
+ html{scrollbar-gutter:stable}
+ .table-card-body{min-width:0;overflow-x:auto}
+ .table-card-body table.data-table{table-layout:fixed;width:100%;min-width:1190px}
+ .table-card-body #patientsTable{min-width:940px}
+ .table-card-body .data-table :is(th,td){padding:10px 14px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+ .table-card-body .data-table th{white-space:nowrap;font:600 12px/19px Inter,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+ .table-card-body .data-table td[colspan]{text-align:center}
+ #patientsTable th:nth-child(1){width:60px!important}
+ #patientsTable th:nth-child(2){width:21%!important}
+ #patientsTable th:nth-child(3){width:auto!important}
+ #patientsTable th:nth-child(4){width:15%!important}
+ #patientsTable th:nth-child(5){width:11%!important}
+ #patientsTable th:nth-child(6){width:140px!important}
+ #patientsTable th:nth-child(7){width:100px!important}
+ #nutritionistsTable th:nth-child(1){width:60px!important}
+ #nutritionistsTable th:nth-child(2){width:14%!important}
+ #nutritionistsTable th:nth-child(3){width:9%!important}
+ #nutritionistsTable th:nth-child(4){width:auto!important}
+ #nutritionistsTable th:nth-child(5){width:11%!important}
+ #nutritionistsTable th:nth-child(6){width:15%!important}
+ #nutritionistsTable th:nth-child(7){width:120px!important}
+ #nutritionistsTable th:nth-child(8){width:140px!important}
+ #nutritionistsTable th:nth-child(9){width:100px!important}
+ #applicationsTable th:nth-child(1){width:60px!important}
+ #applicationsTable th:nth-child(2){width:14%!important}
+ #applicationsTable th:nth-child(3){width:9%!important}
+ #applicationsTable th:nth-child(4){width:auto!important}
+ #applicationsTable th:nth-child(5){width:11%!important}
+ #applicationsTable th:nth-child(6){width:15%!important}
+ #applicationsTable th:nth-child(7){width:120px!important}
+ #applicationsTable th:nth-child(8){width:140px!important}
+ #applicationsTable th:nth-child(9){width:120px!important}
+}
+@media screen and (max-width:1550px){
+ .table-card-body table.data-table{min-width:960px}
+ .table-card-body #patientsTable{min-width:800px}
+ .table-card-body .data-table :is(th,td){padding-inline:8px}
+ .table-card-body #nutritionistsTable thead tr th:nth-child(7),.table-card-body #applicationsTable thead tr th:nth-child(7){width:100px!important}
+ .table-card-body :is(#nutritionistsTable,#applicationsTable,#patientsTable) thead tr th:first-child{width:44px!important}
+ .table-card-body :is(#nutritionistsTable,#applicationsTable,#patientsTable) thead tr th:nth-last-child(2){width:112px!important}
+ .table-card-body :is(#nutritionistsTable,#applicationsTable,#patientsTable) thead tr th:last-child{width:85px!important}
+}
