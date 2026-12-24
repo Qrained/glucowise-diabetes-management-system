@@ -303,15 +303,16 @@
                 </div>
 
                 <!-- Enhanced Filter Container -->
-                <div class="filter-container">
+                <!-- Enhanced Filter Container -->
+                <div class="filter-container gw-filter">
                     <div class="filter-grid">
                         <div class="filter-field search-field">
-                            <label class="filter-label">Search</label>
+                            <label class="filter-label" for="searchInput">Search</label>
                             <i class="fas fa-search"></i>
                             <input type="text" id="searchInput" class="filter-input" placeholder="Search by name, email or phone...">
                         </div>
                         <div class="filter-field">
-                            <label class="filter-label">Gender</label>
+                            <label class="filter-label" for="genderFilter">Gender</label>
                             <select id="genderFilter" class="filter-input">
                                 <option value="">All Genders</option>
                                 <option value="Male">Male</option>
@@ -319,14 +320,14 @@
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label class="filter-label">From Date</label>
+                            <label class="filter-label" for="dateFrom">From Date</label>
                             <input type="date" id="dateFrom" class="date-input">
                         </div>
                         <div class="filter-field">
-                            <label class="filter-label">To Date</label>
+                            <label class="filter-label" for="dateTo">To Date</label>
                             <input type="date" id="dateTo" class="date-input">
                         </div>
-                        <button onclick="clearFilters()" class="btn btn-clear">
+                        <button id="clearFilters" onclick="clearFilters()" class="btn btn-clear">
                             <i class="fas fa-times"></i>
                             Clear
                         </button>
@@ -334,19 +335,19 @@
                 </div>
 
                 <!-- Actions Bar -->
-                <div class="actions-bar">
+                <div class="actions-bar gw-actions">
                     <div class="actions-left">
-                        <button onclick="exportToCSV()" class="btn btn-primary">
+                        <button id="exportToCSV" onclick="exportToCSV()" class="btn btn-primary">
                             <i class="fas fa-download"></i>
                             Export CSV
                         </button>
-                        <button onclick="printReport()" class="btn btn-secondary">
+                        <button id="printReport" onclick="printReport()" class="btn btn-secondary">
                             <i class="fas fa-print"></i>
                             Print Report
                         </button>
                     </div>
                     <div class="count-badge">
-                        Total: <span id="totalCount">1</span> patients
+                        Total: <span id="totalCount">0</span> patients
                     </div>
                 </div>
 
