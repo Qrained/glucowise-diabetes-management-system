@@ -280,8 +280,8 @@ if (page === 'settings') {
 if (page === 'reports') {
   const title = one('.page-header-title')
   const button = document.createElement('button')
-  button.className = 'gw-reset'
-  button.textContent = 'Export CSV'
+  button.className = 'btn btn-primary'
+  button.innerHTML = '<i class="fas fa-download" aria-hidden="true"></i> Export CSV'
   button.onclick = () => {
     const lines = ['Metric,Count', ...Array.from(all('.stat-value'), el =>
       el.parentElement.querySelector('.stat-label').textContent.trim() + ',' + el.textContent.trim())]
@@ -292,9 +292,13 @@ if (page === 'reports') {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
   const print = button.cloneNode()
-  print.textContent = 'Print / PDF'
+  print.className = 'btn btn-secondary'
+  print.innerHTML = '<i class="fas fa-print" aria-hidden="true"></i> Print Report'
   print.onclick = () => window.print()
-  title.after(button, print)
+  const bar = document.createElement('div')
+  bar.className = 'gw-report-actions'
+  bar.append(button, print)
+  title.closest('.page-header').after(bar)
 }
 if (['patients','nutritionists'].includes(page)) {
   const rows = demoRows[page]
