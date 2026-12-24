@@ -296,8 +296,13 @@ if (page === 'reports') {
   print.innerHTML = '<i class="fas fa-print" aria-hidden="true"></i> Print Report'
   print.onclick = () => window.print()
   const bar = document.createElement('div')
-  bar.className = 'gw-report-actions'
-  bar.append(button, print)
+  bar.className = 'gw-report-actions gw-actions'
+  button.id = 'exportToCSV'
+  print.id = 'printReport'
+  const actions = document.createElement('div')
+  actions.className = 'actions-left'
+  actions.append(button, print)
+  bar.append(actions)
   title.closest('.page-header').after(bar)
 }
 if (['patients','nutritionists'].includes(page)) {
