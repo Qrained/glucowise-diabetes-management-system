@@ -339,6 +339,10 @@ if (['patients','nutritionists'].includes(page)) {
   }
   function addActions() {
     for (const tr of body.rows) {
+      if (tr.cells.length === 1 && tr.cells[0].hasAttribute('colspan')) {
+        tr.cells[0].colSpan = header.cells.length
+        continue
+      }
       if (tr.querySelector('.gw-edit') || tr.cells.length < 3) continue
       const row = rows.find(r => Array.from(tr.cells).some(c => c.textContent.trim() === r.email))
       if (!row) continue
