@@ -98,3 +98,12 @@ div:has(> .btn-filter),div:has(> #totalCount){flex-wrap:wrap!important}
 .gw-dialog input{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid #94a3b8;border-radius:8px;font:inherit}
 .gw-edit{margin:0;padding:6px 10px}
 @media print{.gw-reset,aside,.sidebar,.unified-header{display:none!important}}
+
+.gw-report-actions{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+.gw-report-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;height:36px;font:600 14px Inter,sans-serif;border:none;border-radius:8px;cursor:pointer;white-space:nowrap}
+.gw-report-actions .btn-primary{background:#3b82f6;color:white}
+.gw-report-actions .btn-secondary{background:#f3f4f6;color:#374151}
+.gw-report-actions .btn:hover{filter:brightness(.95)}
+.stats-grid .stat-card:is(.approved,.rejected,.patients)::before{content:none}
+@media(max-width:560px){.gw-report-actions{display:grid;grid-template-columns:1fr 1fr}.gw-report-actions .btn{font-size:12px;padding:0 6px}}
+@media print{.gw-report-actions{display:none!important}}
